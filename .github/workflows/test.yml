@@ -1,0 +1,22 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build logic, Windows PowerShell 5.1
+        shell: powershell
+        run: .\test.ps1
+      - name: All four real driver packs download, verify and unpack
+        shell: powershell
+        run: |
+          . .\Build-Surface3Usb.ps1 -Iso unused -Model ATT
+          foreach ($name in $DriverPacks.Keys) {
+            $found = Get-SurfaceDriver $DriverPacks[$name] $env:RUNNER_TEMP "$env:RUNNER_TEMP\$name"
+            $setup = @(Select-SetupDriver $found)
+            "$name : $($found.Count) drivers, $($setup.Count) for Setup"
+            if (-not $setup) { throw "$name has no Setup drivers" }
+          }
