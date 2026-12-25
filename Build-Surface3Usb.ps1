@@ -33,6 +33,18 @@ $RemoveApps = @(
     'MicrosoftCorporationII.QuickAssist', 'MicrosoftWindows.Client.WebExperience', 'MicrosoftWindows.CrossDevice', 'MSTeams'
 )
 
+# Switches off Microsoft's AI features. Keys are inside the image's HKLM\SOFTWARE.
+$AiOff = @{
+    'Policies\Microsoft\Windows\WindowsCopilot'         = @{ TurnOffWindowsCopilot = 1 }
+    'Policies\Microsoft\Windows\WindowsAI'              = @{ AllowRecallEnablement = 0; DisableAIDataAnalysis = 1; DisableClickToDo = 1 }
+    'Policies\WindowsNotepad'                            = @{ DisableAIFeatures = 1 }
+    'Microsoft\Windows\CurrentVersion\Policies\Paint'   = @{ DisableCocreator = 1; DisableGenerativeFill = 1; DisableImageCreator = 1 }
+    'Policies\Microsoft\Edge'                           = @{
+        HubsSidebarEnabled = 0; Microsoft365CopilotChatIconEnabled = 0; NewTabPageBingChatEnabled = 0
+        ComposeInlineEnabled = 0; GenAILocalFoundationalModelSettings = 1   # 1 = do not download a local model
+    }
+}
+
 # Windows Setup runs from RAM, so it gets only what touch, keyboard and storage need.
 $SetupDriverClasses = 'System', 'HIDClass', 'Keyboard', 'Mouse', 'USB', 'SDHost', 'HDC', 'SCSIAdapter'
 
@@ -165,9 +177,14 @@ try {
             $null = Remove-AppxProvisionedPackage -Path $mount -PackageName $_.PackageName
         }
         Add-DriverSet $mount $drivers
+        # A web shortcut, because Claude's Windows app needs 8 GB of RAM and this tablet has 2 or 4.
+        'Users\Public\Desktop', 'ProgramData\Microsoft\Windows\Start Menu\Programs' | ForEach-Object {
+            $null = New-Item (Join-Path $mount "$_\Claude.url") -Force -Value "[InternetShortcut]`r`nURL=https://claude.ai/`r`n"
+        }
         Edit-Hive (Join-Path $mount 'Windows\System32\config\SOFTWARE') {
             Set-Dword 'Policies\Microsoft\Dsh' AllowNewsAndInterests 0
             Set-Dword 'Policies\Microsoft\Windows\CloudContent' DisableWindowsConsumerFeatures 1
+            foreach ($key in $AiOff.Keys) { foreach ($name in $AiOff[$key].Keys) { Set-Dword $key $name $AiOff[$key][$name] } }
             # Lets first-time setup finish offline if the old Wi-Fi driver misbehaves.
             Set-Dword 'Microsoft\Windows\CurrentVersion\OOBE' BypassNRO 1
         }

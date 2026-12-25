@@ -43,7 +43,9 @@ function robocopy.exe { $global:log.Add("copy $($args[0]) $($args[1])"); $null =
     if ($args[0] -like 'ISO*') { 'x' | Set-Content "$($args[1])/sources/boot.wim" }; $global:LASTEXITCODE = 1 }
 function Export-WindowsImage($SourceImagePath, $SourceIndex, $DestinationImagePath, $CompressionType) { $global:log.Add("export $SourceIndex"); 'x' | Set-Content $DestinationImagePath }
 function Mount-WindowsImage($ImagePath, $Index, $Path) { $global:fake.Now = ($ImagePath -split '[\\/]')[-1]; $global:log.Add("mount $($global:fake.Now) $Index") }
-function Dismount-WindowsImage($Path, [switch]$Save, [switch]$Discard) { $global:log.Add("dismount $($global:fake.Now) $(if ($Save) { 'save' } else { 'discard' })") }
+function Dismount-WindowsImage($Path, [switch]$Save, [switch]$Discard) {
+    Get-ChildItem $Path -Recurse -Filter *.url | ForEach-Object { $global:log.Add("shortcut $($_.Directory.Name) $((Get-Content $_.FullName)[1])") }
+    $global:log.Add("dismount $($global:fake.Now) $(if ($Save) { 'save' } else { 'discard' })") }
 function Get-AppxProvisionedPackage($Path) { 'MSTeams', 'Microsoft.WindowsStore', 'Microsoft.SecHealthUI' | ForEach-Object { [pscustomobject]@{ DisplayName = $_; PackageName = "$_-pkg" } } }
 function Remove-AppxProvisionedPackage($Path, $PackageName) { $global:log.Add("remove $PackageName") }
 function Add-WindowsDriver($Path, $Driver) { $n = ($Driver -split '[\\/]')[-1]; if ($n -match $global:fake.BadInf -and $global:fake.BadInf) { throw 'rejected' }; $global:log.Add("driver $($global:fake.Now) $n") }
@@ -66,6 +68,8 @@ Assert 'downloads the chosen model' (Has 'download *LTE-VZ_*')
 Assert 'Windows gets every driver' ((Has 'driver install.wim touch.inf') -and (Has 'driver install.wim uefi.inf') -and (Has 'driver install.wim wifi.inf'))
 Assert 'Setup gets touch only, never firmware' ((Has 'driver boot.wim touch.inf') -and -not (Has 'driver boot.wim uefi.inf') -and -not (Has 'driver boot.wim CoverFwUpdate.inf') -and -not (Has 'driver boot.wim wifi.inf'))
 Assert 'removes extras, keeps Store and Security' ((Has 'remove MSTeams-pkg') -and @($log -like 'remove *').Count -eq 1)
+Assert 'Claude is on the desktop and Start menu' ((Has 'shortcut Desktop URL=https://claude.ai/') -and (Has 'shortcut Programs URL=https://claude.ai/'))
+Assert 'Microsoft AI is switched off' ((Has 'reg add *WindowsCopilot /v TurnOffWindowsCopilot * /d 1 /f') -and (Has 'reg add *WindowsAI /v AllowRecallEnablement * /d 0 /f') -and (Has 'reg add *WindowsNotepad /v DisableAIFeatures * /d 1 /f') -and (Has 'reg add *Paint /v DisableCocreator * /d 1 /f') -and (Has 'reg add *Edge /v HubsSidebarEnabled * /d 0 /f'))
 Assert 'Setup skips the hardware checks' (@($log -like 'reg add *LabConfig*').Count -eq 5)
 Assert 'every loaded hive is unloaded' (@($log -like 'reg load*').Count -eq @($log -like 'reg unload*').Count)
 Assert 'both images saved' ((Has 'dismount install.wim save') -and (Has 'dismount boot.wim save'))

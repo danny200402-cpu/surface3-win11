@@ -46,6 +46,7 @@ If the USB will not start, turn off Secure Boot in the Surface's UEFI (hold **Vo
 ## What it changes
 
 - **Adds:** every driver in Microsoft's pack for your model. Setup itself gets the touch, keyboard and storage ones.
+- **Replaces AI with Claude:** puts a Claude shortcut on the desktop and Start menu, and switches off Copilot, Recall, Click to Do, and the AI features in Edge, Notepad and Paint. It opens claude.ai in the browser, because the Claude Windows app needs 8 GB of RAM. Edge will say it is "managed by your organization"; that is these settings.
 - **Removes:** Clipchamp, News, Bing Search, Weather, Copilot, Xbox app, Get Help, Office hub, Solitaire, new Outlook, Power Automate, To Do, Dev Home, Feedback Hub, Phone Link, Quick Assist, Widgets, Cross Device, Teams and the OneDrive auto-installer. All can be reinstalled.
 - **Turns off:** transparency effects and suggested apps.
 - **Skips:** the Windows 11 TPM, Secure Boot, RAM, CPU and storage checks.
@@ -56,6 +57,8 @@ If the USB will not start, turn off Secure Boot in the Surface's UEFI (hold **Vo
 - Microsoft made these drivers for Windows 10 and no longer updates them. Some may not work on Windows 11.
 - Windows 11 does not support this tablet, so updates are not guaranteed.
 - The Atom chip and 2 or 4 GB of RAM are still the limit. Expect light browsing and video.
+- Microsoft adds and renames AI features often, so a Windows or Edge update may bring new ones.
+- Claude needs an internet connection and your own account. This project is not affiliated with Anthropic or Microsoft.
 - You need your own Windows license. No Microsoft files are stored in this repository.
 
 ## Test
