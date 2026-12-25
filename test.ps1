@@ -91,4 +91,5 @@ Reset-Fake; $fake.BadInf = 'wifi'; $e = Build; Assert "one bad driver does not s
 
 Remove-Item $tmp -Recurse -Force
 if ($bad) { throw "$bad test(s) failed" }
+$global:LASTEXITCODE = 0   # the fake robocopy leaves 1 (its success code), which CI reads as failure
 'All tests passed'
